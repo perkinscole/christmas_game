@@ -495,15 +495,15 @@ function gameDrive(){
     goal:()=>`Home ${'▰'.repeat(Math.floor(dist/16*10))}${'▱'.repeat(10-Math.floor(dist/16*10))} 🏠`,
     key(k){ if(k==='ArrowUp') lane=Math.max(0,lane-1); if(k==='ArrowDown') lane=Math.min(2,lane+1); },
     down(x,y){ if(y<cy-20) lane=Math.max(0,lane-1); else if(y>cy+10) lane=Math.min(2,lane+1); },
-    update(dt){ dist=Math.min(16,16-this.time); cy+=(lanes[lane]-cy)*Math.min(1,dt*12); spawn-=dt; shake=Math.max(0,shake-dt);
-      if(spawn<=0){ spawn=rnd(0.5,1.0); const kind=Math.random()<0.25?'⭐':pick(['⛄','🦌','🕳️','🚧','⛄']); obs.push({x:W+40,l:Math.floor(Math.random()*3),e:kind}); }
-      for(let i=obs.length-1;i>=0;i--){const o=obs[i]; o.x-=(330+dist*12)*dt; if(o.x<-50){obs.splice(i,1); continue;}
+    update(dt){ dist=Math.min(16,16-this.time); cy+=(lanes[lane]-cy)*Math.min(1,dt*16); spawn-=dt; shake=Math.max(0,shake-dt);
+      if(spawn<=0){ spawn=rnd(0.4,0.8); const kind=Math.random()<0.25?'⭐':pick(['⛄','🦌','🕳️','🚧','⛄']); obs.push({x:W+40,l:Math.floor(Math.random()*3),e:kind}); }
+      for(let i=obs.length-1;i>=0;i--){const o=obs[i]; o.x-=(480+dist*18)*dt; if(o.x<-50){obs.splice(i,1); continue;}
         if(Math.abs(o.x-190)<60 && Math.abs(lanes[o.l]-cy)<30){ obs.splice(i,1); if(o.e==='⭐'){this.score+=15; SFX.good(); F.add('+15',190,cy-80,'#ffe36b');} else {hits++; shake=0.4; SFX.bad(); this.score=Math.max(0,this.score-10); F.add(pick(['WHOA!','Sorry!','Oof!']),190,cy-80,'#f66');} } }
       this.score+=dt*3; },
     draw(dt){ const sx=shake?rnd(-6,6):0; ctx.save(); ctx.translate(sx,0);
       const g=ctx.createLinearGradient(0,0,0,280); g.addColorStop(0,'#6fa8dc'); g.addColorStop(1,'#cfe2f3'); ctx.fillStyle=g; ctx.fillRect(-10,0,W+20,280);
-      for(let i=0;i<8;i++){ const x=((i*160-T*60)%(W+200)+W+200)%(W+200)-100; ctx.fillStyle='#f4f8ff'; ctx.beginPath(); ctx.moveTo(x-90,280); ctx.lineTo(x,170+(i%3)*20); ctx.lineTo(x+90,280); ctx.fill(); ctx.fillStyle='#1f6b34'; ctx.beginPath(); ctx.moveTo(x+60,280); ctx.lineTo(x+80,225); ctx.lineTo(x+100,280); ctx.fill();}
-      ctx.fillStyle='#f4f8ff'; ctx.fillRect(-10,270,W+20,20); ctx.fillStyle='#555'; ctx.fillRect(-10,285,W+20,250); ctx.fillStyle='#ffd23f'; for(const ly of [370,450]) for(let x=-((T*400)%80);x<W;x+=80) ctx.fillRect(x,ly-3,40,6);
+      for(let i=0;i<8;i++){ const x=((i*160-T*110)%(W+200)+W+200)%(W+200)-100; ctx.fillStyle='#f4f8ff'; ctx.beginPath(); ctx.moveTo(x-90,280); ctx.lineTo(x,170+(i%3)*20); ctx.lineTo(x+90,280); ctx.fill(); ctx.fillStyle='#1f6b34'; ctx.beginPath(); ctx.moveTo(x+60,280); ctx.lineTo(x+80,225); ctx.lineTo(x+100,280); ctx.fill();}
+      ctx.fillStyle='#f4f8ff'; ctx.fillRect(-10,270,W+20,20); ctx.fillStyle='#555'; ctx.fillRect(-10,285,W+20,250); ctx.fillStyle='#ffd23f'; for(const ly of [370,450]) for(let x=-((T*700)%80);x<W;x+=80) ctx.fillRect(x,ly-3,40,6);
       for(const o of obs){ if(o.e==='🕳️'){ ell(o.x,lanes[o.l]+10,40,12,'#222'); } else emo(o.e,o.x,lanes[o.l]-20,56); }
       ctx.globalAlpha=0.6; if(lane>0) txt('▲',190,cy-95,34,'#fff','center','#000',5); if(lane<2) txt('▼',190,cy+70,34,'#fff','center','#000',5); ctx.globalAlpha=1;
       drawCar(190,cy+30,'#2f6fb0',false,false,0.75);
