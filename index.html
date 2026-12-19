@@ -70,7 +70,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 // ---------------- AUDIO ----------------
 let AC=null, musicOn=true, voiceOn=true, musicGain=null, musicTimer=null;
-function initAudio(){ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+function initAudio(){ if(AC&&!initAudio.pf){ initAudio.pf=1; setTimeout(()=>{ try{prefetchVoices();}catch(e){} },500); } try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
   if(AC){ if(AC.state==='suspended') AC.resume(); return; } try{AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.resume) AC.resume();
     try{ const a=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='); a.setAttribute('playsinline',''); a.play().catch(()=>{}); }catch(e){} musicGain=AC.createGain(); musicGain.gain.value=0.05; musicGain.connect(AC.destination); startMusic();}catch(e){} }
 function tone(f,d,type='square',vol=0.1,when=0,dest=null){ if(!AC) return; const t=AC.currentTime+when; const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+d); o.connect(g); g.connect(dest||AC.destination); o.start(t); o.stop(t+d+0.02); return o;}
@@ -104,7 +104,18 @@ let speechReady=false, curU=null, enVoice=null;
 function pickVoice(){ try{ const vs=speechSynthesis.getVoices(); enVoice=vs.find(v=>/en[-_]US/i.test(v.lang)&&v.localService)||vs.find(v=>/^en/i.test(v.lang))||null; }catch(e){} }
 if(window.speechSynthesis){ pickVoice(); try{ speechSynthesis.addEventListener('voiceschanged',pickVoice); }catch(e){} }
 function unlockSpeech(){ if(speechReady||!window.speechSynthesis) return; try{ const u=new SpeechSynthesisUtterance('hi'); u.volume=0.01; u.rate=2; u.onstart=u.onend=()=>{speechReady=true;}; curU=u; speechSynthesis.speak(u); setTimeout(()=>{speechReady=true;},1500); }catch(e){} }
-function speak(who,text,lang){ if(!voiceOn||!window.speechSynthesis) return;
+const VKEYS=new Set(["0058848e", "00f12c78", "0256ffd9", "035a9180", "0515c6c9", "05a1617f", "1f4c9485", "256ed173", "26c817a3", "2898a0fd", "292dc091", "29a84b34", "2e700941", "3142c040", "337625fb", "35b1d3c0", "39681bd9", "3f3372c8", "406e7627", "41962261", "421ff7ca", "46bbdd74", "4d31699d", "4d970d8f", "5147571c", "52f8dace", "551ce89a", "57dad933", "5d93bb17", "5f73847a", "64dfc7ca", "668471e2", "6d034d72", "6e44c572", "733f2f36", "74e00553", "75e3e39e", "77c31640", "78cf3619", "7940bc18", "7a584ac4", "7ba12358", "8091cb94", "824fb30e", "88381175", "8aee2d5b", "949b04c0", "9624e550", "9741647b", "9b8dd309", "9c00fe41", "9f3114f0", "a023b484", "a07052b5", "a0dfaf65", "a3980260", "a4fe424f", "a5bcf560", "a9111550", "aaf3e2f7", "b56880a8", "b8acc43a", "bdbb86d7", "bf25dfc4", "c8c832c4", "ca849615", "d320e2aa", "d513608a", "db08857f", "dc02242b", "ddfdad4b", "dec3500f", "dfe15ee2", "e708ede7", "e73fa79b", "e912d8e8", "e947d495", "ed68adf6", "ee5b2a8a", "efbfa1f3", "f4f279d0", "f6efc641", "f79481b7", "f847845c", "f97d6ced", "fd40127d", "fdcb80fc"]); const vbuf={}; let vsrc=null, vgain=null;
+function vhash(t){ let x=5381; for(let i=0;i<t.length;i++){ x=(Math.imul(x,33)^t.charCodeAt(i))>>>0; } return x.toString(16).padStart(8,'0'); }
+function vload(k){ if(!vbuf[k]) vbuf[k]=fetch('voices/'+k+'.mp3').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(b=>new Promise((res,rej)=>AC.decodeAudioData(b,res,rej))).catch(()=>{ vbuf[k]=null; return null; }); return vbuf[k]; }
+function prefetchVoices(){ if(!AC||location.protocol==='file:') return; let i=0; const arr=[...VKEYS]; const step=()=>{ for(let j=0;j<4&&i<arr.length;j++,i++) vload(arr[i]); if(i<arr.length) setTimeout(step,250); }; step(); }
+function stopVoice(){ try{ if(vsrc){ vsrc.stop(); vsrc=null; } }catch(e){} }
+function speak(who,text,lang){ if(!voiceOn) return;
+  const t=text.replace(/[*]/g,''); const k=vhash(who+'|'+(lang||'')+'|'+t);
+  if(AC&&VKEYS.has(k)&&location.protocol!=='file:'){ stopVoice(); const myTurn=(speak.turn=(speak.turn||0)+1);
+    vload(k).then(buf=>{ if(!buf){ speakTTS(who,text,lang); return; } if(myTurn!==speak.turn||!voiceOn) return; if(!vgain){ vgain=AC.createGain(); vgain.gain.value=1.4; vgain.connect(AC.destination);} const src=AC.createBufferSource(); src.buffer=buf; src.connect(vgain); src.start(); vsrc=src; });
+    return; }
+  speakTTS(who,text,lang); }
+function speakTTS(who,text,lang){ if(!voiceOn||!window.speechSynthesis) return;
   const go=()=>{ try{ const u=new SpeechSynthesisUtterance(text.replace(/[*]/g,'')); const v=VOICE[who]||[1,1];
       u.pitch=IOS?clamp(v[0],0.5,1.8):v[0]; u.rate=IOS?clamp(v[1]*0.95,0.6,1.1):v[1]; u.volume=1;
       if(lang){ u.lang=lang; const gv=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.startsWith(lang.slice(0,2))); if(gv) u.voice=gv; }
@@ -399,7 +410,7 @@ let fsTried=false, fsTip=0;
 function toggleFS(){ const d=document, el=d.documentElement; try{ if(d.fullscreenElement||d.webkitFullscreenElement){ (d.exitFullscreen||d.webkitExitFullscreen).call(d); return; } const f=el.requestFullscreen||el.webkitRequestFullscreen; if(f){ const r=f.call(el); if(r&&r.catch) r.catch(()=>{fsTip=5;}); } else fsTip=5; }catch(e){ fsTip=5; } }
 cv.addEventListener('pointerdown',e=>{ initAudio(); unlockSpeech(); if(e.pointerType==='touch'&&!fsTried){ fsTried=true; try{ const el=document.documentElement; (el.requestFullscreen||el.webkitRequestFullscreen||(()=>{})).call(el)?.catch?.(()=>{}); screen.orientation?.lock?.('landscape').catch(()=>{}); }catch(err){} } const p=toCanvas(e); mouse.x=p.x; mouse.y=p.y; mouse.down=true;
   if(p.y<50&&p.x>W-154&&p.x<W-102){ toggleFS(); return; }
-  if(p.y<50&&p.x>W-104){ if(p.x<W-52) setMusic(!musicOn); else {voiceOn=!voiceOn; if(!voiceOn&&window.speechSynthesis) speechSynthesis.cancel();} return; }
+  if(p.y<50&&p.x>W-104){ if(p.x<W-52) setMusic(!musicOn); else {voiceOn=!voiceOn; if(!voiceOn){ stopVoice(); if(window.speechSynthesis) speechSynthesis.cancel(); }} return; }
   if(dlg){advanceDlg(); return;}
   if(game&&game.overlayClick){game.overlayClick(); return;}
   if(game&&game.running&&game.down){game.down(p.x,p.y); return;}
