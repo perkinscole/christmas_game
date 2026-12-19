@@ -118,7 +118,7 @@ function stopVoice(){ try{ if(vsrc){ vsrc.stop(); vsrc=null; } }catch(e){} }
 function speak(who,text,lang){ if(!voiceOn) return;
   const t=text.replace(/[*]/g,''); const k=vhash(who+'|'+(lang||'')+'|'+t);
   if(AC&&VKEYS.has(k)&&location.protocol!=='file:'){ stopVoice(); const myTurn=(speak.turn=(speak.turn||0)+1);
-    vload(k).then(buf=>{ if(!buf){ speakTTS(who,text,lang); return; } if(myTurn!==speak.turn||!voiceOn) return; if(!vgain){ vgain=AC.createGain(); vgain.gain.value=1.4; vgain.connect(AC.destination);} const src=AC.createBufferSource(); src.buffer=buf; src.connect(vgain); src.start(); vsrc=src; if(dlg&&dlg.text===text){ dlg.vt0=AC.currentTime; dlg.vdur=Math.max(0.3,buf.duration-0.35); dlg.vs0=dlg.shown; } });
+    vload(k).then(buf=>{ if(!buf){ speakTTS(who,text,lang); return; } if(myTurn!==speak.turn||!voiceOn) return; if(!vgain){ vgain=AC.createGain(); vgain.gain.value=1.4; vgain.connect(AC.destination);} const src=AC.createBufferSource(); src.buffer=buf; src.connect(vgain); src.start(); vsrc=src; src.onended=()=>{ if(vsrc===src) vsrc=null; if(dlg&&dlg.pending) advanceDlg(); }; });
     return; }
   speakTTS(who,text,lang); }
 function speakTTS(who,text,lang){ if(!voiceOn||!window.speechSynthesis) return;
@@ -229,9 +229,9 @@ function drawDog(a){
 let dlg=null;
 function say(who,text,o={}){ return new Promise(res=>{ dlg={who,text,shown:0,res,actor:o.actor||findActor(who),face:o.face}; if(dlg.actor&&o.face) dlg.actor.face=o.face; speak(who,text); }); }
 function findActor(id){return stage.actors.find(a=>a.id===id&&!a.hidden);}
-function advanceDlg(){ if(!dlg) return false; if(dlg.shown<dlg.text.length){dlg.shown=dlg.text.length; return true;} const d=dlg; if(d.actor){d.actor.talk=0; if(d.face) d.actor.face=null;} dlg=null; d.res(); return true; }
+function advanceDlg(){ if(!dlg) return false; if(dlg.shown<dlg.text.length){dlg.shown=dlg.text.length; return true;} if(vsrc&&!dlg.pending&&!dlg.forced){ dlg.pending=true; return true; } if(dlg.pending&&vsrc&&!dlg.forced){ dlg.forced=true; } const d=dlg; if(d.actor){d.actor.talk=0; if(d.face) d.actor.face=null;} dlg=null; d.res(); return true; }
 function drawDlg(){
-  if(!dlg) return; if(dlg.vdur&&AC){ const f=Math.min(1,(AC.currentTime-dlg.vt0)/dlg.vdur); dlg.shown=Math.max(dlg.shown,Math.min(dlg.text.length,dlg.vs0+(dlg.text.length-dlg.vs0)*f)); } else if(!(voiceOn&&AC&&VKEYS.has(vhash(dlg.who+'||'+dlg.text.replace(/[*]/g,'')))&&location.protocol!=='file:'&&T-(dlg.t0||(dlg.t0=T))<0.6)) dlg.shown=Math.min(dlg.text.length,dlg.shown+1.1);
+  if(!dlg) return; dlg.shown=Math.min(dlg.text.length,dlg.shown+1.1);
   if(dlg.actor) dlg.actor.talk=dlg.shown<dlg.text.length?1:0;
   const c=CAST[dlg.who]||{name:''};
   ctx.fillStyle='rgba(255,255,255,0.95)'; rr(110,H-122,W-220,108,18); ctx.fill(); ctx.lineWidth=4; ctx.strokeStyle='#111'; ctx.stroke();
