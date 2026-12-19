@@ -71,7 +71,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // ---------------- AUDIO ----------------
 let AC=null, musicOn=true, voiceOn=true, musicGain=null, musicTimer=null;
 function initAudio(){ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
-  if(AC){ if(AC.state==='suspended') AC.resume(); return; } try{ if(window.speechSynthesis){ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u);} }catch(e){} try{AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.resume) AC.resume();
+  if(AC){ if(AC.state==='suspended') AC.resume(); return; } try{AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.resume) AC.resume();
     try{ const a=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='); a.setAttribute('playsinline',''); a.play().catch(()=>{}); }catch(e){} musicGain=AC.createGain(); musicGain.gain.value=0.05; musicGain.connect(AC.destination); startMusic();}catch(e){} }
 function tone(f,d,type='square',vol=0.1,when=0,dest=null){ if(!AC) return; const t=AC.currentTime+when; const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+d); o.connect(g); g.connect(dest||AC.destination); o.start(t); o.stop(t+d+0.02); return o;}
 const SFX={
@@ -99,7 +99,18 @@ function setMusic(on){musicOn=on; if(musicGain) musicGain.gain.value=on?0.05:0;}
 
 // speech
 const VOICE={mom:[1.35,1.05],dad:[0.6,0.9],blake:[0.9,1.1],kerrin:[1.4,1.05],cole:[0.8,1.05],sammy:[1.3,1.1],taylor:[1.0,1.1],blair:[2,1.15],narrator:[1,1]};
-function speak(who,text,lang){ if(!voiceOn||!window.speechSynthesis) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text.replace(/[*]/g,'')); const v=VOICE[who]||[1,1]; u.pitch=v[0]; u.rate=v[1]; if(lang){ u.lang=lang; const gv=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.startsWith(lang.slice(0,2))); if(gv) u.voice=gv; } u.volume=0.9; speechSynthesis.speak(u);}catch(e){} }
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+let speechReady=false, curU=null, enVoice=null;
+function pickVoice(){ try{ const vs=speechSynthesis.getVoices(); enVoice=vs.find(v=>/en[-_]US/i.test(v.lang)&&v.localService)||vs.find(v=>/^en/i.test(v.lang))||null; }catch(e){} }
+if(window.speechSynthesis){ pickVoice(); try{ speechSynthesis.addEventListener('voiceschanged',pickVoice); }catch(e){} }
+function unlockSpeech(){ if(speechReady||!window.speechSynthesis) return; try{ const u=new SpeechSynthesisUtterance('hi'); u.volume=0.01; u.rate=2; u.onstart=u.onend=()=>{speechReady=true;}; curU=u; speechSynthesis.speak(u); setTimeout(()=>{speechReady=true;},1500); }catch(e){} }
+function speak(who,text,lang){ if(!voiceOn||!window.speechSynthesis) return;
+  const go=()=>{ try{ const u=new SpeechSynthesisUtterance(text.replace(/[*]/g,'')); const v=VOICE[who]||[1,1];
+      u.pitch=IOS?clamp(v[0],0.5,1.8):v[0]; u.rate=IOS?clamp(v[1]*0.95,0.6,1.1):v[1]; u.volume=1;
+      if(lang){ u.lang=lang; const gv=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.startsWith(lang.slice(0,2))); if(gv) u.voice=gv; }
+      else { u.lang='en-US'; if(enVoice) u.voice=enVoice; }
+      curU=u; if(speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u); }catch(e){} };
+  try{ if(speechSynthesis.speaking||speechSynthesis.pending){ speechSynthesis.cancel(); setTimeout(go,IOS?120:30); } else go(); }catch(e){} }
 
 // ---------------- DRAW HELPERS ----------------
 function rr(x,y,w,h,r){ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();}
@@ -386,7 +397,7 @@ function toCanvas(e){const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.
 let clickWaiter=null;
 let fsTried=false, fsTip=0;
 function toggleFS(){ const d=document, el=d.documentElement; try{ if(d.fullscreenElement||d.webkitFullscreenElement){ (d.exitFullscreen||d.webkitExitFullscreen).call(d); return; } const f=el.requestFullscreen||el.webkitRequestFullscreen; if(f){ const r=f.call(el); if(r&&r.catch) r.catch(()=>{fsTip=5;}); } else fsTip=5; }catch(e){ fsTip=5; } }
-cv.addEventListener('pointerdown',e=>{ initAudio(); if(e.pointerType==='touch'&&!fsTried){ fsTried=true; try{ const el=document.documentElement; (el.requestFullscreen||el.webkitRequestFullscreen||(()=>{})).call(el)?.catch?.(()=>{}); screen.orientation?.lock?.('landscape').catch(()=>{}); }catch(err){} } const p=toCanvas(e); mouse.x=p.x; mouse.y=p.y; mouse.down=true;
+cv.addEventListener('pointerdown',e=>{ initAudio(); unlockSpeech(); if(e.pointerType==='touch'&&!fsTried){ fsTried=true; try{ const el=document.documentElement; (el.requestFullscreen||el.webkitRequestFullscreen||(()=>{})).call(el)?.catch?.(()=>{}); screen.orientation?.lock?.('landscape').catch(()=>{}); }catch(err){} } const p=toCanvas(e); mouse.x=p.x; mouse.y=p.y; mouse.down=true;
   if(p.y<50&&p.x>W-154&&p.x<W-102){ toggleFS(); return; }
   if(p.y<50&&p.x>W-104){ if(p.x<W-52) setMusic(!musicOn); else {voiceOn=!voiceOn; if(!voiceOn&&window.speechSynthesis) speechSynthesis.cancel();} return; }
   if(dlg){advanceDlg(); return;}
@@ -396,7 +407,7 @@ cv.addEventListener('pointerdown',e=>{ initAudio(); if(e.pointerType==='touch'&&
 });
 cv.addEventListener('pointermove',e=>{const p=toCanvas(e); mouse.x=p.x; mouse.y=p.y; if(game&&game.running&&game.move) game.move(p.x,p.y);});
 window.addEventListener('pointerup',e=>{mouse.down=false; if(game&&game.running&&game.up){const p=toCanvas(e); game.up(p.x,p.y);}});
-window.addEventListener('keydown',e=>{ initAudio(); keys[e.key]=true; if(e.key===' '||e.key==='Enter'){ e.preventDefault(); if(dlg) advanceDlg(); else if(game&&game.overlayClick) game.overlayClick(); else if(clickWaiter){const f=clickWaiter; clickWaiter=null; f();} } if(game&&game.running&&game.key) game.key(e.key); });
+window.addEventListener('keydown',e=>{ initAudio(); unlockSpeech(); keys[e.key]=true; if(e.key===' '||e.key==='Enter'){ e.preventDefault(); if(dlg) advanceDlg(); else if(game&&game.overlayClick) game.overlayClick(); else if(clickWaiter){const f=clickWaiter; clickWaiter=null; f();} } if(game&&game.running&&game.key) game.key(e.key); });
 window.addEventListener('keyup',e=>{keys[e.key]=false;});
 const waitClick=()=>new Promise(r=>clickWaiter=r);
 
