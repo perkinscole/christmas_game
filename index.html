@@ -67,7 +67,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 // ---------------- AUDIO ----------------
 let AC=null, musicOn=true, voiceOn=true, musicGain=null, musicTimer=null;
-function initAudio(){ if(AC){ if(AC.state==='suspended') AC.resume(); return; } try{ if(window.speechSynthesis){ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u);} }catch(e){} try{AC=new (window.AudioContext||window.webkitAudioContext)(); musicGain=AC.createGain(); musicGain.gain.value=0.05; musicGain.connect(AC.destination); startMusic();}catch(e){} }
+function initAudio(){ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+  if(AC){ if(AC.state==='suspended') AC.resume(); return; } try{ if(window.speechSynthesis){ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u);} }catch(e){} try{AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.resume) AC.resume();
+    try{ const a=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='); a.setAttribute('playsinline',''); a.play().catch(()=>{}); }catch(e){} musicGain=AC.createGain(); musicGain.gain.value=0.05; musicGain.connect(AC.destination); startMusic();}catch(e){} }
 function tone(f,d,type='square',vol=0.1,when=0,dest=null){ if(!AC) return; const t=AC.currentTime+when; const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+d); o.connect(g); g.connect(dest||AC.destination); o.start(t); o.stop(t+d+0.02); return o;}
 const SFX={
   pop(){tone(600,0.08,'sine',0.2); tone(900,0.08,'sine',0.15,0.05)},
@@ -646,7 +648,7 @@ async function title(){
   setStage(()=>{ bgHouse(); const all=['mom','dad','blake','kerrin','cole','sammy','taylor','blair']; all.forEach((id,i)=>{ const L=faceList(id); const k=L[Math.floor(T*2.5+i*1.7)%L.length]; drawFace(k,90+i*112,500+Math.sin(T*3+i)*6,100,0,Math.sin(T*2+i)*0.1); });
     drawFace('jaco',40,500,70); drawFace('ranger',920,500,70);
     txt('A Family Christmas',W/2,120,66,'#fff','center','#8b1010',10); txt('starring the whole family (and Jaco & Ranger)',W/2,180,22,'#ffe36b','center','#000',5);
-    if(Math.sin(T*4)>-0.3) txt('Tap to start',W/2,250,28,'#fff','center','#000',5); txt('🎵 / 🗣️ top right toggle music & voices',W/2,290,15,'#ddd','center','#000',3); },[],{snow:1});
+    if(Math.sin(T*4)>-0.3) txt('Tap to start',W/2,250,28,'#fff','center','#000',5); txt('🔊 Turn your volume up! (iPhone: make sure the ringer switch is on)',W/2,290,15,'#ddd','center','#000',3); },[],{snow:1});
   await fadeIn(1); await waitClick(); SFX.bell(); await fadeOut(0.6);
 }
 async function livingRoom(withTree, dadSleep=false){
