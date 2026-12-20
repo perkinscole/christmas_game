@@ -596,13 +596,13 @@ function gameCookies(){
 // ===== GAME 7: Blake hides the bratwurst =====
 function gameBrats(){
   let left=8, hidden=0, caught=0; let state='away', st=rnd(1.6,3); let drag=null; const F=floaters();
-  const seats=[['mom',115],['dad',225],['kerrin',335],['blake',560],['cole',670],['sammy',770],['taylor',860]];
+  const seats=[['mom',135],['dad',250],['kerrin',365],['blake',480],['cole',595],['sammy',710],['taylor',825]];
   const act=seats.map(([id,x])=>makeActor(id,x,380,{s:0.72}));
   const blake=act[3], mom=act[0];
-  const plate={x:560,y:345};
-  const spots=[{n:'Under the table (dogs!)',x:480,y:470,w:200,h:60,e:'🐕'},{n:'Potted plant',x:918,y:450,w:76,h:110,e:'🪴'},{n:"Cole's plate",x:670,y:345,w:70,h:40,e:'🍽️'},{n:'Napkin',x:447,y:345,w:70,h:40,e:'🧻'}];
+  const plate={x:480,y:345};
+  const spots=[{n:'Under the table (dogs!)',x:480,y:470,w:200,h:60,e:'🐕'},{n:'Potted plant',x:918,y:450,w:76,h:110,e:'🪴'},{n:"Cole's plate",x:595,y:345,w:70,h:40,e:'🍽️'}];
   const brat=(x,y,s=1)=>{ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.fillStyle='#a0522d'; rr(-28,-9,56,18,9); ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='#3a1a0a'; ctx.stroke(); ctx.strokeStyle='#5a2a10'; for(let i=-16;i<=16;i+=10){ctx.beginPath(); ctx.moveTo(i,-7); ctx.lineTo(i+5,7); ctx.stroke();} ctx.restore();};
-  return { title:'Hide the Bratwurst!', duration:32, help:["You're Blake, and you HATE bratwurst.","Drag each 🌭 off Blake's plate (middle) and drop it","in a hiding spot: the dogs, the napkin,","Cole's plate or the plant. Hide them all!","But NOT while Mom is looking! 👀"],
+  return { title:'Hide the Bratwurst!', duration:32, help:["You're Blake, and you HATE bratwurst.","Drag each 🌭 off Blake's plate (middle) and drop it","in a hiding spot: the dogs under the table,","Cole's plate or the plant. Hide them all!","But NOT while Mom is looking! 👀"],
     goal:()=>`Hidden: ${hidden} · On plate: ${left} · Caught: ${caught}`,
     update(dt){ st-=dt; if(state==='away'&&st<=0){ if(Math.random()<0.3){state='look'; st=rnd(1.2,2); F.add('Sneaky glance!',mom.x+120,150,'#ffe36b');} else {state='warn'; st=0.4; SFX.tick();} } else if(state==='warn'&&st<=0){state='look'; st=rnd(1.6,2.8);} else if(state==='look'&&st<=0){state='away'; st=rnd(1.1,2.4);}
       if(state==='look'&&drag){ caught++; this.score=Math.max(0,this.score-15); drag=null; left+=2; SFX.bad(); const de=pick([["BLAKE! Iss deine Wurst!","(Eat your bratwurst!)"],["Nein, nein, NEIN!","(No, no, NO!)"],["Ach du lieber Gott!","(Oh my goodness!)"],["Ich hab's gesehen, Blake!","(I saw that, Blake!)"],["Die Wurst ist Pflicht!","(The bratwurst is mandatory!)"],["Was machst du da?!","(What are you doing?!)"]]);
@@ -617,7 +617,7 @@ function gameBrats(){
       const bc=state==='look'?'#c8102e':state==='warn'?'#e69500':'#2e6b3a'; ctx.fillStyle=bc; rr(300,60,360,44,12); ctx.fill(); txt(state==='look'?'👀 MOM IS LOOKING!':state==='warn'?'⚠️ Mom is turning around...':'✅ Coast is clear! HIDE A BRATWURST!',480,82,22,'#fff','center','#000',0,340);
       if(state!=='look'){ ctx.fillStyle='#fff'; rr(30,150,170,40,10); ctx.fill(); txt('"...and THEN Linda said—"',115,170,12,'#111'); }
     },
-    draw(dt){ this.drawScene(); if(drag) brat(mouse.x,mouse.y,0.9); else if(state==='away'&&left>0&&hidden<3){ const k=(T*0.8)%1, e=k<0.15?0:Math.min(1,(k-0.15)/0.6); const hx=560+(480-560)*e, hy=345+(470-345)*e; ctx.globalAlpha=k>0.85?(1-k)/0.15:1; brat(hx,hy,0.9); emo('👆',hx+14,hy+34,44); ctx.globalAlpha=1; } F.draw(dt||0.016); },
+    draw(dt){ this.drawScene(); if(drag) brat(mouse.x,mouse.y,0.9); else if(state==='away'&&left>0&&hidden<3){ const k=(T*0.8)%1, e=k<0.15?0:Math.min(1,(k-0.15)/0.6); const hx=480, hy=345+(470-345)*e; ctx.globalAlpha=k>0.85?(1-k)/0.15:1; brat(hx,hy,0.9); emo('👆',hx+14,hy+34,44); ctx.globalAlpha=1; } F.draw(dt||0.016); },
     down(x,y){ if(left>0&&Math.hypot(x-plate.x,y-plate.y)<55){ drag=true; left--; } },
     move(){},
     up(x,y){ if(!drag) return; drag=null; const s=spots.find(s=>Math.abs(x-s.x)<s.w/2+10&&Math.abs(y-s.y)<s.h/2+10); if(s){ hidden++; this.score+=15; SFX.pop(); F.add(s.e==='🐕'?'*CHOMP*':'Hidden!',x,y-30,'#ffe36b'); if(s.e==='🐕') SFX.woof(); } else { left++; } },
@@ -786,7 +786,7 @@ async function scene5(){
   await playGame(gameCookies());
 }
 async function scene6(){
-  const ppl=['mom','dad','kerrin','blake','cole','sammy','taylor'].map((id,i)=>makeActor(id,[115,225,335,560,670,770,860][i],380,{s:0.72}));
+  const ppl=['mom','dad','kerrin','blake','cole','sammy','taylor'].map((id,i)=>makeActor(id,[135,250,365,480,595,710,825][i],380,{s:0.72}));
   setStage(()=>{bgDining();},ppl,{front:()=>{drawTable(330); ppl.forEach(a=>{ell(a.x,345,30,10,'#fff','#111',2);});}});
   await fadeIn(); await showCaption('Christmas Eve Dinner',1400);
   await say('mom',"Christmas Eve bratwurst! Just like every single year!");
