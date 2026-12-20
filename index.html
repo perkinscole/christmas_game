@@ -596,11 +596,11 @@ function gameCookies(){
 // ===== GAME 7: Blake hides the bratwurst =====
 function gameBrats(){
   let left=8, hidden=0, caught=0; let state='away', st=rnd(2,3.5); let drag=null; const F=floaters();
-  const seats=[['mom',150],['dad',290],['kerrin',420],['blake',560],['cole',690],['sammy',810]];
+  const seats=[['mom',115],['dad',225],['kerrin',335],['blake',560],['cole',670],['sammy',770],['taylor',860]];
   const act=seats.map(([id,x])=>makeActor(id,x,380,{s:0.72}));
   const blake=act[3], mom=act[0];
   const plate={x:560,y:345};
-  const spots=[{n:'Under the table (dogs!)',x:480,y:470,w:200,h:60,e:'🐕'},{n:'Potted plant',x:900,y:260,w:90,h:120,e:'🪴'},{n:"Cole's plate",x:690,y:345,w:70,h:40,e:'🍽️'},{n:'Napkin',x:360,y:345,w:70,h:40,e:'🧻'}];
+  const spots=[{n:'Under the table (dogs!)',x:480,y:470,w:200,h:60,e:'🐕'},{n:'Potted plant',x:918,y:450,w:76,h:110,e:'🪴'},{n:"Cole's plate",x:670,y:345,w:70,h:40,e:'🍽️'},{n:'Napkin',x:447,y:345,w:70,h:40,e:'🧻'}];
   const brat=(x,y,s=1)=>{ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.fillStyle='#a0522d'; rr(-28,-9,56,18,9); ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='#3a1a0a'; ctx.stroke(); ctx.strokeStyle='#5a2a10'; for(let i=-16;i<=16;i+=10){ctx.beginPath(); ctx.moveTo(i,-7); ctx.lineTo(i+5,7); ctx.stroke();} ctx.restore();};
   return { title:'Hide the Bratwurst!', duration:32, help:["It's Christmas Eve. Bratwurst night.","You're Blake, and you HATE bratwurst.","Drag them off your plate to hide them...","but NOT while Mom is looking! 👀"],
     goal:()=>`Hidden: ${hidden} · On plate: ${left} · Caught: ${caught}`,
@@ -786,7 +786,7 @@ async function scene5(){
   await playGame(gameCookies());
 }
 async function scene6(){
-  const ppl=['mom','dad','kerrin','blake','cole','sammy'].map((id,i)=>makeActor(id,[150,290,420,560,690,810][i],380,{s:0.72}));
+  const ppl=['mom','dad','kerrin','blake','cole','sammy','taylor'].map((id,i)=>makeActor(id,[115,225,335,560,670,770,860][i],380,{s:0.72}));
   setStage(()=>{bgDining();},ppl,{front:()=>{drawTable(330); ppl.forEach(a=>{ell(a.x,345,30,10,'#fff','#111',2);});}});
   await fadeIn(); await showCaption('Christmas Eve Dinner',1400);
   await say('mom',"Christmas Eve bratwurst! Just like every single year!");
